@@ -9,6 +9,10 @@ export function hasAdStudioSession(userId: string | null, isAdmin: boolean, assu
   return isAdStudioOwner(userId) && isAdmin === true && assurance === "aal2";
 }
 
+export function canEnrollStudioMfa(lookup: "loading" | "ready" | "error", factorId: string | null, busy: boolean): boolean {
+  return lookup === "ready" && factorId === null && !busy;
+}
+
 export type AdStudioModule = { key: string; title: string; description: string; status: "a_venir" };
 
 export const AD_STUDIO_MODULES: readonly AdStudioModule[] = [
