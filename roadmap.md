@@ -41,7 +41,10 @@
 - [ ] Phases 2 à 5 : hiérarchie et délégation, objectifs et missions, alertes et rapports, IA et classements
 
 ## Admin Ad Studio
+- [x] Mise à jour documentaire du 29 novembre : décisions de sécurité/coûts/conservation et points ouverts ; développement suspendu
 - [x] Lot 1 : page admin principale protégée (UUID serveur), états vides, modules « À venir »
 - [ ] Lot 2A : URL Analyzer (analyse publique sécurisée, rapport, historique)
 - [ ] Lot 2 : finaliser URL Analyzer et AI Creative Director sans reconstruire le Lot 1 ; vérifier MFA, persistance et sécurité
-- [ ] Lot 2 : connecter Firecrawl (accord reçu), vérifier protections et coûts avant toute analyse facturée
+- [x] Lot 2 : connexion Firecrawl autorisée et établie, à réutiliser
+- [ ] Lot 2 : valider sécurité Firecrawl et coût, puis obtenir confirmation avant toute analyse facturée
+- [ ] Lot 2 : MFA principal à activer/vérifier ; budget/réservation IA et conservation à valider avant activation
