@@ -41,7 +41,7 @@
 - [ ] Phases 2 à 5 : hiérarchie et délégation, objectifs et missions, alertes et rapports, IA et classements
 
 ## Admin Ad Studio
-- [ ] Reprise limitée : sécuriser le chargement des facteurs MFA et tester le parcours sans appel payant
+- [x] Reprise limitée : sécuriser le chargement des facteurs MFA et tester le parcours sans appel payant
 - [x] Mise à jour documentaire du 29 novembre : décisions de sécurité/coûts/conservation et points ouverts ; développement suspendu
 - [x] Lot 1 : page admin principale protégée (UUID serveur), états vides, modules « À venir »
 - [ ] Lot 2A : URL Analyzer (analyse publique sécurisée, rapport, historique)
