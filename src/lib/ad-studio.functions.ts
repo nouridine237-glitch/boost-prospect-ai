@@ -10,8 +10,7 @@ export const getAdStudio = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { assertStudioAccess } = await import("./ad-studio-access.server");
-    await assertStudioAccess(context.supabase, context.userId, context.claims["aal"], false);
-    const mfaRequired = context.claims["aal"] !== "aal2";
+    const { mfaRequired } = await assertStudioAccess(context.supabase, context.userId, context.claims["aal"], false);
     return {
       mfaRequired,
       modules: mfaRequired ? [] : AD_STUDIO_MODULES.map((m) => ({ ...m })),

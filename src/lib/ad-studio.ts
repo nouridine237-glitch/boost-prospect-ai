@@ -5,6 +5,17 @@ export function isAdStudioOwner(userId: string | null | undefined): boolean {
   return typeof userId === "string" && userId.toLowerCase() === AD_STUDIO_OWNER_ID;
 }
 
+/** Seul compte exempté de MFA : UUID exact + email exact vérifié, lus depuis l'utilisateur authentifié côté serveur. */
+export const AD_STUDIO_MFA_EXEMPT_EMAIL = "nouridine237@gmail.com";
+
+export type VerifiedAuthUser = { id: string; email?: string | null; email_confirmed_at?: string | null };
+
+export function isMfaExemptOwner(user: VerifiedAuthUser | null | undefined, sessionUserId: string): boolean {
+  if (!user || user.id !== sessionUserId || !isAdStudioOwner(user.id)) return false;
+  if (typeof user.email !== "string" || user.email.toLowerCase() !== AD_STUDIO_MFA_EXEMPT_EMAIL) return false;
+  return typeof user.email_confirmed_at === "string" && user.email_confirmed_at.length > 0;
+}
+
 export function hasAdStudioSession(userId: string | null, isAdmin: boolean, assurance: unknown): boolean {
   return isAdStudioOwner(userId) && isAdmin === true && assurance === "aal2";
 }
