@@ -48,4 +48,6 @@
 - [ ] Lot 2 : finaliser URL Analyzer et AI Creative Director sans reconstruire le Lot 1 ; vérifier MFA, persistance et sécurité
 - [x] Lot 2 : connexion Firecrawl autorisée et établie, à réutiliser
 - [ ] Lot 2 : valider sécurité Firecrawl et coût, puis obtenir confirmation avant toute analyse facturée
-- [ ] Lot 2 : MFA principal à activer/vérifier ; budget/réservation IA et conservation à valider avant activation
+- [x] Exception MFA du compte principal (UUID + email vérifié, serveur et règles d'accès)
+- [ ] Lot 2A : transport anti-DNS-rebinding impossible dans l'hébergement actuel — choisir une architecture (proxy sortant dédié ou Firecrawl après garanties écrites)
+- [ ] Lot 2 : budget/réservation IA et conservation à valider avant activation
