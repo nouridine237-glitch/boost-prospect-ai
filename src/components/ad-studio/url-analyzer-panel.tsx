@@ -5,11 +5,25 @@ import { AlertTriangle, ArrowLeft, History, Loader2, RefreshCw, Save, Search } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { getUrlAnalysis, listUrlAnalyses, listAnalysisRevisions, saveAnalysisNotes } from "@/lib/ad-studio.functions";
+import { getUrlAnalysis, listUrlAnalyses, runUrlAnalysis, listAnalysisRevisions, saveAnalysisNotes } from "@/lib/ad-studio.functions";
 import { AnalysisReportView } from "./analysis-report";
 
 export function UrlAnalyzerPanel() {
   const list = useServerFn(listUrlAnalyses);
+  const run = useServerFn(runUrlAnalysis);
+  const [url, setUrl] = useState("https://mlmboostai.app");
+  const [confirm, setConfirm] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [runError, setRunError] = useState("");
+  async function launch() {
+    setRunning(true); setRunError("");
+    try {
+      const r = await run({ data: { url, confirmCost: true } });
+      setConfirm(false); await history.refetch();
+      if (!r.ok) setRunError(r.error); else if (r.id) setSelected(r.id);
+    } catch (e) { setRunError(e instanceof Error ? e.message : "Analyse impossible."); }
+    finally { setRunning(false); }
+  }
   const detail = useServerFn(getUrlAnalysis);
   const [selected, setSelected] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -38,8 +52,13 @@ export function UrlAnalyzerPanel() {
     <section className="border-b border-border pb-6">
       <h2 className="text-xl font-semibold">URL Analyzer</h2>
       <label htmlFor="studio-url" className="mt-5 block text-sm font-medium">Adresse publique</label>
-      <Input id="studio-url" type="url" defaultValue="https://mlmboostai.app" disabled className="mt-2 h-11" />
-      <Button className="mt-3 h-11" disabled>Analyse temporairement indisponible</Button>
+      <Input id="studio-url" type="url" value={url} onChange={(e) => { setUrl(e.target.value); setConfirm(false); }} disabled={running} className="mt-2 h-11" />
+      {!confirm ? <Button className="mt-3 h-11" onClick={() => setConfirm(true)} disabled={running || url.length < 8}><Search />Analyser</Button> :
+        <div className="mt-3 rounded-md border border-primary/40 p-4 text-sm">
+          <p>Cette analyse lit la page et jusqu'à 4 pages liées via Firecrawl : au plus 5 crédits Firecrawl, soit environ 0,02 crédit Lovable (0,01 en Business). Les pages en échec ne sont pas relancées automatiquement.</p>
+          <div className="mt-3 flex flex-wrap gap-2"><Button onClick={launch} disabled={running}>{running && <Loader2 className="animate-spin" />}Confirmer et lancer</Button><Button variant="ghost" onClick={() => setConfirm(false)} disabled={running}>Annuler</Button></div>
+        </div>}
+      {runError && <p role="alert" className="mt-3 text-sm text-destructive">{runError}</p>}
       <p className="mt-4 flex items-start gap-2 text-sm text-warning"><AlertTriangle className="mt-0.5 size-4 shrink-0" /><span>Firecrawl est connecté. Les garanties de sécurité des destinations et redirections restent à vérifier. Aucun appel facturé n'est lancé.</span></p>
     </section>
     <section>

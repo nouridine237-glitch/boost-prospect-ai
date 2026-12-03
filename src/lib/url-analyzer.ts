@@ -10,7 +10,7 @@ export const ANALYZER_LIMITS = {
   maxRedirects: 5,
   maxBytesPerPage: 1_500_000,
   pageTimeoutMs: 8_000,
-  totalBudgetMs: 25_000,
+  totalBudgetMs: 45_000,
 } as const;
 
 export type ClaimStatus = "confirmee" | "a_verifier" | "a_venir" | "introuvable";

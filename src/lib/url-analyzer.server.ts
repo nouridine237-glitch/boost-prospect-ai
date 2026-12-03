@@ -92,16 +92,59 @@ export async function fetchPublicPage(rawUrl: string, deadline: number): Promise
   throw new AnalyzerError("Trop de redirections.");
 }
 
+const GATEWAY = "https://connector-gateway.lovable.dev/firecrawl/v2";
+
+/**
+ * Lecture via Firecrawl (navigateur isolé côté fournisseur) : aucune connexion directe du serveur
+ * vers le site cible, donc pas de DNS rebinding contre notre réseau. Contrôles conservés :
+ * adresse + DNS publics avant l'appel, adresse finale revalidée, taille limitée.
+ * Chaque appel = 1 crédit Firecrawl.
+ */
+export async function firecrawlFetchPage(rawUrl: string, deadline: number): Promise<Fetched> {
+  const check = validatePublicUrl(rawUrl);
+  if (!check.ok) throw new AnalyzerError(check.error);
+  const remaining = deadline - Date.now();
+  if (remaining < 2000) throw new AnalyzerError("Durée maximale d'analyse atteinte.");
+  const signal = AbortSignal.timeout(remaining);
+  await assertPublicHost(check.host, signal);
+  const lovable = process.env.LOVABLE_API_KEY, conn = process.env.FIRECRAWL_API_KEY;
+  if (!lovable || !conn) throw new AnalyzerError("Firecrawl n'est pas configuré.");
+  let res: Response;
+  try {
+    res = await fetch(`${GATEWAY}/scrape`, {
+      method: "POST", signal,
+      headers: { "content-type": "application/json", authorization: `Bearer ${lovable}`, "x-connection-api-key": conn },
+      body: JSON.stringify({ url: check.url, formats: ["rawHtml"], onlyMainContent: false, timeout: Math.min(remaining - 1000, 20000) }),
+    });
+  } catch (e) {
+    throw new AnalyzerError(e instanceof Error && e.name === "TimeoutError" ? "Le site a mis trop de temps à répondre." : "Service d'analyse injoignable.");
+  }
+  if (!res.ok) {
+    console.error(`Firecrawl scrape failed [${res.status}]: ${(await res.text().catch(() => "")).slice(0, 500)}`);
+    throw new AnalyzerError(res.status === 402 || res.status === 403 ? "Crédits insuffisants ou limite atteinte pour l'analyse." : `Analyse impossible (erreur ${res.status}).`);
+  }
+  const json = (await res.json().catch(() => null)) as { data?: { rawHtml?: string; metadata?: { sourceURL?: string; url?: string; statusCode?: number } } } | null;
+  const html = json?.data?.rawHtml;
+  if (typeof html !== "string") throw new AnalyzerError("Réponse d'analyse invalide.");
+  const meta = json?.data?.metadata ?? {};
+  const final = validatePublicUrl(meta.url ?? check.url);
+  if (!final.ok) throw new AnalyzerError(`Redirection refusée : ${final.error}`);
+  const status = meta.statusCode ?? 200;
+  if (status >= 400) throw new AnalyzerError(`Le site a répondu avec une erreur ${status}.`);
+  const truncated = html.length > ANALYZER_LIMITS.maxBytesPerPage;
+  return { finalUrl: final.url, status, html: truncated ? html.slice(0, ANALYZER_LIMITS.maxBytesPerPage) : html, truncated };
+}
+
 /** Analyse complète : page d'accueil puis au plus 4 pages liées du même site (profondeur 1). */
 export async function analyzePublicUrl(rawUrl: string, now: () => number = Date.now): Promise<AnalysisReport> {
   const first = validatePublicUrl(rawUrl);
   if (!first.ok) throw new AnalyzerError(first.error);
   const deadline = now() + ANALYZER_LIMITS.totalBudgetMs;
-  const home = await fetchPublicPage(first.url, deadline);
+  const home = await firecrawlFetchPage(first.url, deadline);
   const pages: ExtractedPage[] = [extractPage(home.html, home.finalUrl)];
   const statuses: AnalyzedPage[] = [{ url: home.finalUrl, ok: true, httpStatus: home.status, title: pages[0]!.title, truncated: home.truncated }];
   const subs = pickSubpages(pages[0]!.links, home.finalUrl);
-  const results = await Promise.allSettled(subs.map((u) => fetchPublicPage(u, deadline)));
+  const results = await Promise.allSettled(subs.map((u) => firecrawlFetchPage(u, deadline)));
   results.forEach((r, i) => {
     if (r.status === "fulfilled") {
       const ex = extractPage(r.value.html, r.value.finalUrl);

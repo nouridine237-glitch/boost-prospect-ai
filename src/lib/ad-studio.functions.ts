@@ -14,8 +14,8 @@ export const getAdStudio = createServerFn({ method: "GET" })
     return {
       mfaRequired,
       modules: mfaRequired ? [] : AD_STUDIO_MODULES.map((m) => ({ ...m })),
-      analyzerAvailable: false,
-      analyzerBlockReason: "Firecrawl est connecté. La vérification des protections contre les destinations privées et les redirections reste nécessaire avant activation.",
+      analyzerAvailable: true,
+      analyzerBlockReason: "",
     };
   });
 
@@ -28,16 +28,29 @@ export type UrlAnalysisRow = {
   finished_at: string | null;
 };
 
-/** Fail closed until the connected transport's SSRF guarantees have been verified. */
+/** Paid call (max 5 Firecrawl credits): requires explicit cost confirmation; one running analysis per owner (unique index). */
 export const runUrlAnalysis = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ url: z.string().max(2048) }).parse(input))
+  .inputValidator((input: unknown) => z.object({ url: z.string().max(2048), confirmCost: z.literal(true) }).parse(input))
   .handler(async ({ data, context }) => {
     const { assertStudioAccess } = await import("./ad-studio-access.server");
     await assertStudioAccess(context.supabase, context.userId, context.claims["aal"]);
     const check = validatePublicUrl(data.url);
     if (!check.ok) return { ok: false as const, error: check.error, id: null };
-    return { ok: false as const, error: "Analyse suspendue : les garanties de sécurité du transport web ne sont pas encore vérifiées. Aucun appel facturé n'a été lancé.", id: null };
+    const { data: row, error } = await context.supabase.from("ad_studio_url_analyses")
+      .insert({ owner_id: context.userId, url: check.url }).select("id").single();
+    if (error || !row) return { ok: false as const, error: "Une analyse est déjà en cours, ou l'enregistrement a échoué. Aucun appel facturé n'a été lancé.", id: null };
+    const { analyzePublicUrl, AnalyzerError } = await import("./url-analyzer.server");
+    try {
+      const report = await analyzePublicUrl(check.url);
+      await context.supabase.from("ad_studio_url_analyses").update({ status: "termine", report: report as never, finished_at: new Date().toISOString() }).eq("id", row.id);
+      return { ok: true as const, error: "", id: row.id };
+    } catch (e) {
+      const msg = e instanceof AnalyzerError ? e.message : "Erreur inattendue pendant l'analyse.";
+      if (!(e instanceof AnalyzerError)) console.error("url analysis failed", e);
+      await context.supabase.from("ad_studio_url_analyses").update({ status: "echec", error: msg.slice(0, 500), finished_at: new Date().toISOString() }).eq("id", row.id);
+      return { ok: false as const, error: msg, id: row.id };
+    }
   });
 
 export const listUrlAnalyses = createServerFn({ method: "GET" })
