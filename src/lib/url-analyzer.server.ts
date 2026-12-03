@@ -107,7 +107,7 @@ export async function firecrawlFetchPage(rawUrl: string, deadline: number): Prom
   if (remaining < 2000) throw new AnalyzerError("Durée maximale d'analyse atteinte.");
   const signal = AbortSignal.timeout(remaining);
   await assertPublicHost(check.host, signal);
-  const lovable = process.env.LOVABLE_API_KEY, conn = process.env.FIRECRAWL_API_KEY;
+  const lovable = process.env["LOVABLE_API_KEY"], conn = process.env["FIRECRAWL_API_KEY"];
   if (!lovable || !conn) throw new AnalyzerError("Firecrawl n'est pas configuré.");
   let res: Response;
   try {
