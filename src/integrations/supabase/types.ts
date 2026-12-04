@@ -384,6 +384,90 @@ export type Database = {
           },
         ]
       }
+      ad_studio_campaigns: {
+        Row: {
+          analysis_id: string | null
+          brief: string
+          created_at: string
+          generation_limit: number
+          generations_used: number
+          id: string
+          name: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          analysis_id?: string | null
+          brief?: string
+          created_at?: string
+          generation_limit?: number
+          generations_used?: number
+          id?: string
+          name: string
+          owner_id?: string
+        }
+        Update: {
+          analysis_id?: string | null
+          brief?: string
+          created_at?: string
+          generation_limit?: number
+          generations_used?: number
+          id?: string
+          name?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_studio_campaigns_analysis_id_fkey"
+            columns: ["analysis_id"]
+            isOneToOne: false
+            referencedRelation: "ad_studio_url_analyses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ad_studio_creatives: {
+        Row: {
+          campaign_id: string
+          created_at: string
+          id: string
+          language: string
+          objective: string
+          owner_id: string
+          platform: string
+          variants: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          created_at?: string
+          id?: string
+          language: string
+          objective?: string
+          owner_id?: string
+          platform: string
+          variants: NonNullable<Json>
+        }
+        Update: {
+          campaign_id?: string
+          created_at?: string
+          id?: string
+          language?: string
+          objective?: string
+          owner_id?: string
+          platform?: string
+          variants?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_studio_creatives_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "ad_studio_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ad_studio_url_analyses: {
         Row: {
           admin_notes: string
@@ -1503,6 +1587,21 @@ export type Database = {
         }[]
       }
       _video_available: { Args: { _video_id: string }; Returns: boolean }
+      ad_studio_reserve_generation: {
+        Args: { _campaign: string }
+        Returns: number
+      }
+      ad_studio_settle_generation: {
+        Args: {
+          _campaign: string
+          _language: string
+          _objective: string
+          _ok: boolean
+          _platform: string
+          _variants: Json
+        }
+        Returns: string
+      }
       capture_page_view: {
         Args: { _slug: string }
         Returns: {

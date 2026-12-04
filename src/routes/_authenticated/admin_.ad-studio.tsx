@@ -9,6 +9,7 @@ import type { AdStudioModule } from "@/lib/ad-studio";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudioMfaGate } from "@/components/ad-studio/mfa-gate";
+import { CreativeDirectorPanel } from "@/components/ad-studio/creative-director-panel";
 import { UrlAnalyzerPanel } from "@/components/ad-studio/url-analyzer-panel";
 
 export const Route = createFileRoute("/_authenticated/admin_/ad-studio")({
@@ -58,7 +59,7 @@ function AdStudioPage() {
             <Tabs defaultValue="analyzer" className="mb-10">
               <TabsList className="mb-6 h-auto max-w-full flex-wrap justify-start gap-1"><TabsTrigger value="analyzer" className="h-10">URL Analyzer</TabsTrigger><TabsTrigger value="director" className="h-10">AI Creative Director</TabsTrigger></TabsList>
               <TabsContent value="analyzer"><UrlAnalyzerPanel /></TabsContent>
-              <TabsContent value="director"><section className="border-t border-border py-6"><h2 className="text-xl font-semibold">AI Creative Director</h2><p className="mt-3 max-w-xl text-sm text-muted-foreground">Génération textuelle non activée. Le plafond de crédits par campagne et le contrôle des dépenses restent à valider.</p><Button disabled className="mt-5">Génération indisponible</Button></section></TabsContent>
+              <TabsContent value="director"><CreativeDirectorPanel /></TabsContent>
             </Tabs>
             <h2 className="mb-4 text-lg font-semibold">Prochains modules</h2>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
