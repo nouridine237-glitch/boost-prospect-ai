@@ -1,82 +1,78 @@
-# Lot 3 — Générateur de vidéos publicitaires (Admin Ad Studio) — Plan/Audit
+# Générateur vidéo — Audit P1 et plan P2
 
-Statut : plan uniquement. Aucun code, migration, appel payant ni publication. Développement soumis à validation séparée du plan ET du budget.
+Plan uniquement. Aucun fichier applicatif, migration, secret, fournisseur ou génération modifié.
 
-## 1. Audit de l'existant (vérifié dans le dépôt)
+## A. Inventaire P1 (commit 5d33bf2, vérifié)
+- `src/lib/video-ads.ts` (74 l.) : schémas Zod projet/scènes/budget, préremplissage déterministe, `validationIssue`.
+- `src/lib/video-ads.functions.ts` (82 l.) : `listVideoProjects`, `createVideoProject`, `setVideoBudget`, `listStoryboards`, `saveStoryboard`, `validateStoryboard`, toutes derrière `requireSupabaseAuth` + `assertStudioAccess`.
+- `src/lib/video-ads.test.ts` (6 tests), `src/components/ad-studio/video-generator-panel.tsx` (151 l.), onglet dans `admin_.ad-studio.tsx`.
+- Migration `0042_ad_studio_video_storyboards.sql` :
+  - `ad_studio_video_projects` (plateforme, langue fr/en, durée 6/10/15/30, format, `budget_amount`/`budget_currency` nullable, XAF/USD/EUR).
+  - `ad_studio_storyboards` (version unique par projet, 1–12 scènes JSON, `validated_at`).
+  - RLS SELECT/INSERT/UPDATE `owner_id = auth.uid() AND _ad_studio_owner_ok()`, pas de DELETE.
+  - Triggers : champs projet immuables ; version = max+1 sous verrou ; version validée immuable, validation à sens unique.
 
-| Élément | Fichiers | Réutilisable ? |
-|---|---|---|
-| Accès propriétaire (UUID + admin + aal2 / exception e-mail vérifié) | src/lib/ad-studio.ts, ad-studio-access.server.ts, SQL `_ad_studio_owner_ok()` | Oui, tel quel, pour tout serveur et RLS du lot |
-| Shell de l'atelier, modules "Vidéos", "Voix off", "Médiathèque", "Suivi des coûts", "Journal" en `a_venir` | src/routes/_authenticated/admin_.ad-studio.tsx (84 l.), AD_STUDIO_MODULES | Oui : activer "Vidéos" ; les autres restent désactivés tant que non livrés |
-| Campagnes Ad Studio (`ad_studio_campaigns`, brief, analyse liée) | creative-director.functions.ts (listCampaigns, createCampaign) | Oui en lecture ; aucune modification de table |
-| Textes validés (`ad_studio_creatives.variants`, 5 variantes) | creative-director.ts / .functions.ts | Oui comme source du script, lecture seule |
-| Plafond texte 20 (`generations_used/generation_limit`, reserve/settle) | migration 0041 | NON réutilisé ni modifié — budget vidéo distinct |
-| URL Analyzer (Firecrawl) | url-analyzer*.ts | Oui en lecture (rapport comme contexte) |
-| Vidéothèque Academy (`user_videos`, bucket `user-videos`, `video_quota`, guard Pro+) | src/lib/videotheque*, 0028–0034 | NON : quotas et guard liés aux plans abonnés ; réutiliser seulement les *patterns* (upload TUS, URL signées 1 h, validation MIME) |
-| Mesures IA abonnés (`reserve_ai_generation`, ai_usage_log) | — | NON : ne pas consommer le quota MLM |
+## B. Opérationnel vs UI, lacunes
+Opérationnel : projets, storyboards versionnés, validation, saisie de plafond. Uniquement UI : estimation (« indisponible »), génération (bloquée).
+Lacunes à corriger en début de P2 :
+1. Validation contournable : l'UPDATE direct autorisé par RLS valide sans le contrôle de durée serveur (le trigger ne vérifie pas la somme des durées).
+2. Plafond modifiable directement par RLS, sans confirmation ni contrôle « plafond ≥ dépensé ».
+3. Forme JSON des scènes non vérifiée en base (seulement tableau 1–12).
+4. Tests RLS autre compte et verrou de version validée non exécutés jusqu'au bout en P1.
+5. `budget_amount` dans le projet : à figer dans un enregistrement de configuration auditable avant toute dépense.
 
-Non vérifié : liste des connecteurs disponibles (vidéo/voix) dans cet espace, tarifs actuels des fournisseurs, modèles vidéo exposés par l'AI Gateway.
-
-## 2. Parcours cible
-1. Choisir une campagne Ad Studio existante (ou en créer une via l'existant) → plateforme, objectif, langue, durée (6/10/15/30 s), format (9:16, 1:1, 16:9).
-2. Préparation créative : génération TEXTE d'un script + storyboard (scènes : n°, durée, plan visuel, texte à l'écran, narration) à partir du brief + variante choisie. Édition libre, puis bouton « Valider le storyboard » (verrouille une version).
-3. Devis : coût estimé par scène et total, comparé au plafond restant de la campagne → modale « Confirmer et dépenser X ».
-4. Génération par scène, suivi d'état (en_file / en_cours / pret / echec / ambigu), régénération d'une seule scène (nouveau devis + confirmation).
-5. Voix off / musique optionnelles (phase 3).
-6. Montage + export (phase 4), aperçu, versions, médiathèque privée, journal.
-
-## 3. Architecture
-
+## C. Architecture P2
 ```text
-Navigateur (owner) ──server fn──> Ad Studio server (contrôle owner)
-                                   │ reserve_video_spend (SQL, idempotent)
-                                   ├──> Fournisseur vidéo (clé serveur / connecteur)
-                                   │       └─ webhook ou polling → settle
-                                   ├──> bucket privé ad-studio-media (URL signées courtes)
-                                   └──> Worker FFmpeg externe (phase 4, appel signé)
+UI (panneau) ─► server fn (assertStudioAccess, MFA)
+                 ├─ quote(scene)        → adaptateur.estimate() | "indisponible"
+                 ├─ confirmRender(key)  → reserve_video_spend() [SQL, verrou, plafond]
+                 │                        → adaptateur.submit()  (1 seul appel)
+                 │                        → job 'submitted' + provider_task_id
+                 ├─ pollRender(job)     → adaptateur.status() (lecture, gratuite)
+                 └─ webhook /api/public/video/<provider> (signature vérifiée,
+                                          déclenche seulement un re-poll)
+          settle_video_spend() : coût réel ← réponse fournisseur ; échec net → libération
+          résultat ambigu (timeout) → 'unknown', AUCUN retry, action manuelle
 ```
+- Adaptateurs dans `src/lib/video-providers/` : interface `{ id, capabilities (durées, formats, audio), pricing: verifié|inconnu, estimate, submit, status, fetchResult }` ; un fichier par fournisseur, `*.server.ts`, secrets via `process.env`.
+- Registre : aucun fournisseur actif par défaut ; activation = ligne de config admin + secret présent + plafond confirmé.
+- Une scène à la fois, uniquement depuis une version `validated_at IS NOT NULL` ; le rendu référence `storyboard_id`, `scene_index`, empreinte du contenu de scène.
+- Régénération = nouveau job pour la même scène ; anciens rendus conservés ; « rendu retenu » par scène dans une table de sélection, jamais d'écrasement.
+- Médias : bucket privé dédié `ad-studio-media` créé seulement à l'étape 5, chemins `owner/projet/job`, URL signées courtes ; contrôle MIME/taille/durée au téléchargement serveur depuis l'URL fournisseur (domaines allowlistés par adaptateur).
 
-- Adaptateurs fournisseurs : interface `VideoProvider { quote(scene), submit(scene, idemKey), status(jobId), fetch(jobId) }`, un fichier par fournisseur, modèle choisi explicitement par l'utilisateur, aucun repli automatique.
-- Script/storyboard : AI Gateway (modèle texte par défaut). Coût couvert par un compteur séparé « storyboards » ou le budget vidéo — à arbitrer (Q3).
-- Aucun retry payant : un échec franc → remboursement de la réservation ; un résultat ambigu (timeout) → état `ambigu`, réservation conservée, vérification manuelle via `status(jobId)` ; jamais de resoumission automatique.
-- Clé d'idempotence par (scène, version, tentative confirmée) transmise au fournisseur quand il la supporte.
+## D. Schéma proposé (migrations additives 0043+)
+- `ad_studio_video_providers_config` : provider_id, enabled (false), model_id, confirmed_by, confirmed_at. Écriture via SECURITY DEFINER uniquement.
+- `ad_studio_video_budgets` : project_id, amount, currency, confirmed_at, version ; insert-only (nouvelle ligne pour changer), refus si < dépense engagée. Remplace l'usage de `budget_amount` (colonne P1 conservée, lecture seule par trigger).
+- `ad_studio_render_jobs` : id, project_id, storyboard_id, scene_index, scene_hash, provider_id, model_id, idempotency_key UNIQUE, status, provider_task_id, estimated_cost, reserved_cost, actual_cost, currency, error_code, error_message, attempts, submitted_at, completed_at, duration_ms, media_path.
+  - États : `quoted → reserved → submitting → submitted → processing → succeeded | failed | unknown | cancelled`. Transitions contrôlées par trigger ; `unknown` ne repasse qu'à la main.
+- `ad_studio_video_ledger` append-only : reserve / settle / release, montant, devise, job_id ; solde = somme, jamais saisie.
+- `ad_studio_scene_selection` : storyboard_id, scene_index, job_id retenu.
+- Fonctions SECURITY DEFINER service-role : `video_reserve_spend` (verrou projet, plafond − engagé ≥ réservation, sinon refus), `video_settle_spend`, `video_release_spend`. Authenticated : SELECT seulement sur jobs/ledger.
+- Correctifs P1 : trigger de validation contrôlant durée totale et forme des scènes ; révocation UPDATE direct des colonnes budget/`validated_at` au profit de fonctions serveur.
+- Idempotence : clé = hash(job intent + clic de confirmation) envoyée aussi au fournisseur si supporté ; double clic → même ligne. Retry borné uniquement pour erreurs garanties non facturées (refus avant création de tâche) ; max 2, sinon manuel.
+- Devise : coût fournisseur en devise d'origine ; pas de conversion inventée — plafond et coûts doivent partager la devise, sinon blocage.
 
-## 4. Migrations nécessaires (additives, à valider)
-- `ad_studio_video_projects` (campagne, plateforme, objectif, langue, durée, format, statut).
-- `ad_studio_storyboards` (versions immuables, validated_at).
-- `ad_studio_video_scenes` (storyboard, ordre, prompt, durée, statut, provider, model, job_id, coût estimé/réel, media_path).
-- `ad_studio_video_budgets` (campagne → plafond en USD/FCFA, réservé, consommé) — distinct de `generation_limit`.
-- `ad_studio_spend_ledger` append-only (réservation, règlement, remboursement, idem_key unique).
-- Fonctions SECURITY DEFINER `ad_studio_reserve_video_spend` / `ad_studio_settle_video_spend` gardées par `_ad_studio_owner_ok()` ; RLS owner-only ; refund appelable seulement par service_role (corrige la limite signalée au Lot 2B pour ce lot).
-- Bucket privé `ad-studio-media` (owner-folder, MIME vidéo/audio/image allowlistés, taille max).
+## E. Fournisseurs (non vérifiés dans ce tour)
+Aucun appel ni tarif consulté. Candidats à évaluer : Google Veo (Vertex/Gemini API), Runway Gen-4, Luma Ray, Kling, Pika, MiniMax Hailuo, ou modèles vidéo via Lovable AI Gateway si disponibles. Pour chacun il faut vérifier : durées par clip, formats 9:16/1:1/16:9, audio natif, API asynchrone + webhook, clé d'idempotence, tarif public par seconde, conditions commerciales (publicité). Tout tarif non documenté → « estimation indisponible ». Recommandation : commencer par un seul adaptateur choisi par vous, l'interface restant multi-fournisseurs.
 
-## 5. Fournisseurs (à choisir, aucun n'est branché)
-- Vidéo : candidats via AI Gateway si modèles vidéo disponibles (non vérifié), sinon API officielle d'un fournisseur (ex. Runway, Luma, Kling, Google Veo) — accord explicite requis avant tout branchement.
-- Voix : ElevenLabs (connecteur Lovable à vérifier) ou TTS d'un fournisseur ; musique : bibliothèque libre de droits ou génération — non vérifié.
-- Montage : FFmpeg ne tourne pas dans le runtime serveur actuel (Workers : pas de binaire, limites CPU/durée). Options : (A) worker FFmpeg indépendant (Cloud Run/Fly/Render, conteneur, appel signé HMAC, lit/écrit par URL signées) ; (B) service de rendu (Shotstack, Creatomate) payant à l'usage. Recommandation : B pour le MVP montage, A si volume.
+## F. Étapes testables
+1. Correctifs P1 (migration 0043, tests SQL autre compte/verrou/durée). Accept : validation et budget impossibles hors serveur.
+2. Interface adaptateur + registre + adaptateur « simulé » (tests uniquement, jamais exposé en production). Fichiers `src/lib/video-providers/*`. Accept : 0 fournisseur actif, génération bloquée.
+3. Tables jobs/ledger/budget/config + fonctions reserve/settle/release (0044). Tests : double clic, plafond dépassé, devises différentes, accès autre admin, appel direct refusé.
+4. Server fns quote/confirm/poll/select + webhook signé ; UI config fournisseur, plafond confirmé, statut par scène, régénération. Tests machine d'états, timeout → unknown sans retry.
+5. Stockage médias privé + lecture signée (après approbation fournisseur). Tests MIME/taille/durée, URL non allowlistée refusée.
+6. Adaptateur réel du fournisseur approuvé, testé hors appel payant (contrats/mocks) ; premier appel réel seulement sur votre confirmation explicite.
+Non-régression à chaque étape : Lots 1/2A/2B, compteur 20, `user_videos`/`user-videos` intacts, aucune publication.
 
-## 6. Coûts
-Connus : aucun tarif vérifié à ce jour. Ordres de grandeur publics à confirmer : vidéo IA ~0,05–0,50 USD/seconde selon modèle ; voix ~0,1–0,3 USD/min ; rendu ~0,1–0,5 USD/min ; stockage et bande passante en plus. Inconnus : tarif exact du modèle choisi, coût d'échec facturé ou non, frais de l'hébergement worker. Le plafond par campagne doit être fixé par vous (Q1).
+Risques : tarifs fluctuants, résultats ambigus facturés, coûts de stockage vidéo, limites de temps Workers (d'où asynchrone + polling), cohérence visuelle entre scènes non garantie.
 
-## 7. Sécurité
-Contrôle owner sur chaque fonction serveur et RLS ; secrets uniquement serveur ; médias privés, URL signées ≤ 10 min ; téléchargement des sorties fournisseur côté serveur avec allowlist d'hôtes, vérification MIME/taille/durée (ffprobe côté worker) ; limites de débit (ex. N soumissions/heure) ; webhooks vérifiés par signature ; journal append-only.
+## G. Crédits Lovable
+Non vérifiable précisément. Ordre de grandeur indicatif : étapes 1–4 plusieurs interventions de taille moyenne ; étape 5–6 dépend du fournisseur.
 
-## 8. Tests
-Non-owner / autre admin / anon / appel direct RPC refusés ; double clic → une seule réservation (idem_key) ; dépassement plafond bloqué serveur ; échec → remboursement ; timeout → `ambigu` sans resoumission ; formats/durées hors liste rejetés ; upload MIME/taille invalides rejetés ; lecture via URL signée expirée refusée ; suppression → corbeille sans purge arbitraire ; non-régression Lots 1/2A/2B, plafond 20, vidéothèque, quotas abonnés.
-
-## 9. Phasage
-- P1 (MVP sans coût média) : tables, budget, storyboard texte éditable/validable, devis, UI désactivée côté génération.
-- P2 : un fournisseur vidéo, génération par scène, régénération, suivi d'état, médiathèque privée.
-- P3 : voix off + musique (optionnel).
-- P4 : montage/export 9:16 / 1:1 / 16:9 via service ou worker.
-- P5 : versions avancées, coûts consolidés, journal complet.
-
-## 10. Risques
-Coûts fournisseurs volatils ; résultats non conformes (promesses de revenus, marques) → revue humaine obligatoire ; droits d'image/voix ; fournisseur qui facture les échecs ; latence longue (minutes) ; dépendance à un hébergement externe pour FFmpeg.
-
-## 11. Décisions requises avant développement
-- Q1 Plafond de dépense vidéo par campagne (montant et devise).
-- Q2 Fournisseur et modèle vidéo à brancher en P2.
-- Q3 Le storyboard texte consomme-t-il le budget vidéo ou un compteur dédié ?
-- Q4 Montage : service de rendu (B) ou worker FFmpeg (A).
-- Q5 Voix off incluse au MVP ou non.
+## Décisions requises avant code
+1. Fournisseur et modèle initiaux (ou d'abord étapes 1–4 sans fournisseur).
+2. Montant et devise du plafond vidéo par campagne, et devise si le fournisseur facture en USD.
+3. Politique de retry : 0 automatique, ou max 2 pour erreurs non facturées garanties.
+4. Autorisation de la migration corrective P1 (retrait UPDATE direct budget/validation).
+5. Création du bucket privé médias à l'étape 5 et durée de conservation (aucune purge sans votre décision).
+6. Webhook public signé ou polling seul.
