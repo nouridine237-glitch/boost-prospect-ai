@@ -51,3 +51,7 @@
 - [x] Exception MFA du compte principal (UUID + email vérifié, serveur et règles d'accès)
 - [ ] Lot 2A : transport anti-DNS-rebinding impossible dans l'hébergement actuel — choisir une architecture (proxy sortant dédié ou Firecrawl après garanties écrites)
 - [ ] Lot 2 : budget/réservation IA et conservation à valider avant activation
+
+## Lot 3 — Générateur vidéo publicitaire
+- [x] P1 : projets vidéo, storyboard versionné/validé, plafond vidéo « à configurer », estimation indisponible
+- [ ] P2+ : fournisseur vidéo, devis, génération — attend validation du fournisseur et du montant du plafond

@@ -29,7 +29,7 @@ export type AdStudioModule = { key: string; title: string; description: string; 
 export const AD_STUDIO_MODULES: readonly AdStudioModule[] = [
   { key: "campagnes", title: "Campagnes publicitaires", description: "Préparer et suivre les campagnes.", status: "a_venir" },
   { key: "visuels", title: "Visuels", description: "Création d'images publicitaires.", status: "a_venir" },
-  { key: "videos", title: "Vidéos", description: "Création et montage vidéo.", status: "a_venir" },
+  { key: "videos", title: "Vidéos — génération et montage", description: "Génération média et montage (après P1 storyboard).", status: "a_venir" },
   { key: "voix", title: "Voix off", description: "Narration audio des annonces.", status: "a_venir" },
   { key: "mediatheque", title: "Médiathèque", description: "Bibliothèque des contenus créés.", status: "a_venir" },
   { key: "couts", title: "Suivi des coûts", description: "Dépenses par création et campagne.", status: "a_venir" },

@@ -468,6 +468,45 @@ export type Database = {
           },
         ]
       }
+      ad_studio_storyboards: {
+        Row: {
+          created_at: string
+          id: string
+          owner_id: string
+          project_id: string
+          scenes: NonNullable<Json>
+          validated_at: string | null
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          owner_id?: string
+          project_id: string
+          scenes: NonNullable<Json>
+          validated_at?: string | null
+          version: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          owner_id?: string
+          project_id?: string
+          scenes?: NonNullable<Json>
+          validated_at?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_studio_storyboards_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "ad_studio_video_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ad_studio_url_analyses: {
         Row: {
           admin_notes: string
@@ -507,6 +546,63 @@ export type Database = {
           url?: string
         }
         Relationships: []
+      }
+      ad_studio_video_projects: {
+        Row: {
+          budget_amount: number | null
+          budget_currency: string | null
+          campaign_id: string
+          created_at: string
+          duration_seconds: number
+          format: string
+          id: string
+          language: string
+          name: string
+          objective: string
+          owner_id: string
+          platform: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          budget_amount?: number | null
+          budget_currency?: string | null
+          campaign_id: string
+          created_at?: string
+          duration_seconds: number
+          format: string
+          id?: string
+          language: string
+          name?: string
+          objective?: string
+          owner_id?: string
+          platform: string
+          updated_at?: string
+        }
+        Update: {
+          budget_amount?: number | null
+          budget_currency?: string | null
+          campaign_id?: string
+          created_at?: string
+          duration_seconds?: number
+          format?: string
+          id?: string
+          language?: string
+          name?: string
+          objective?: string
+          owner_id?: string
+          platform?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ad_studio_video_projects_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "ad_studio_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ai_generations: {
         Row: {
