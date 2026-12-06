@@ -1658,6 +1658,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      _ad_studio_scenes_ok: {
+        Args: { _require_valid: boolean; _scenes: Json; _target: number }
+        Returns: boolean
+      }
       _ai_bonus_left: { Args: { _user_id: string }; Returns: number }
       _can_lead: { Args: { _u: string }; Returns: boolean }
       _paid_plan_of: {

@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public._ad_studio_scenes_ok(jsonb, integer, boolean) TO authenticated, service_role;

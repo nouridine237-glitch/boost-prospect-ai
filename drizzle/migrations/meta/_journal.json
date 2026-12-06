@@ -302,6 +302,20 @@
       "when": 1796507415583,
       "tag": "0042_ad_studio_video_storyboards",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796585562942,
+      "tag": "0043_ad_studio_video_p1_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796585581084,
+      "tag": "0044_ad_studio_scenes_ok_grant",
+      "breakpoints": true
     }
   ]
 }
