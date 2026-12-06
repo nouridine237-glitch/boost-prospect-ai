@@ -55,3 +55,5 @@
 ## Lot 3 — Générateur vidéo publicitaire
 - [x] P1 : projets vidéo, storyboard versionné/validé, plafond vidéo « à configurer », estimation indisponible
 - [ ] P2+ : fournisseur vidéo, devis, génération — attend validation du fournisseur et du montant du plafond
+
+- P2 vidéo : en attente du choix d’un fournisseur vidéo (aucun pour l’instant), du plafond vidéo (montant/devise) et du stockage. Règle validée : max 2 relances auto si erreur garantie non facturée.
