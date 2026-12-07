@@ -56,4 +56,5 @@
 - [x] P1 : projets vidéo, storyboard versionné/validé, plafond vidéo « à configurer », estimation indisponible
 - [ ] P2+ : fournisseur vidéo, devis, génération — attend validation du fournisseur et du montant du plafond
 
-- P2 vidéo : en attente du choix d’un fournisseur vidéo (aucun pour l’instant), du plafond vidéo (montant/devise) et du stockage. Règle validée : max 2 relances auto si erreur garantie non facturée.
+- [ ] P2 vidéo — en attente : choix d’un fournisseur vidéo (aucun à évaluer ni activer pour l’instant), montant et devise du plafond vidéo (aucune valeur par défaut), stockage privé des vidéos (aucun à créer pour l’instant)
+- Règles P2 validées : ZÉRO relance automatique, sans exception (même si le fournisseur affirme l’erreur non facturée) ; toute nouvelle tentative exige une confirmation explicite de l’administrateur ; délai dépassé ou facturation incertaine → statut « inconnu », aucune relance auto ; aucun appel API ni génération réelle ; aucun webhook public, suivi par polling uniquement
