@@ -6,7 +6,7 @@
 
 Lecture seule le 31 décembre 2026 : fichiers de plans, paiements, quotas, routes Accueil/Abonnement/Admin, webhook SasPay et migrations 0006–0011 ; types, policies, fonctions et agrégats anonymisés en base. Les coûts sont des **crédits demandés** du 2 au 31 décembre (jour courant partiel), pas des encaissements ni des factures.
 
-Non vérifiable ici : frais et couverture réels de SasPay par pays, encaissements Mobile Money/bancaires, taxes, taux de change, coût fournisseur par action IA, coût image/vidéo, temps de support, commissions commerciales, remboursements et marge nette.
+Non vérifié : frais/couverture SasPay, encaissements, taxes, change, coût réel par action IA ou média, support, commissions, remboursements et marge nette.
 
 ## 2. Cartographie de l'existant
 
@@ -93,7 +93,7 @@ Tests : calculs et arrondis, Enterprise sans prix, mapping legacy ; SQL en trans
 
 Acceptation : aucun abonné existant ne change de prix, plan, droits ou échéance ; aucun ancien paiement n'est invalidé ; le serveur fixe les montants ; coûts/marges non sourcés non présentés comme réels ; aucun pays/moyen non confirmé annoncé ; aucune publication sans validation.
 
-Risques principaux : correspondance Pro/Business/Expert mal choisie, anciennes sessions SasPay bloquées, remise appliquée aux anciens contrats, confusion XAF/XOF, revenu Admin confondu avec encaissements, coûts IA sous-estimés, doublons d'abonnements et divergence entre prix affichés et règles SQL.
+Risques : mapping Pro/Business/Expert erroné, anciennes sessions SasPay bloquées, remise appliquée aux anciens contrats, confusion XAF/XOF, revenu estimé confondu avec encaissements, coûts IA sous-estimés, doublons d'abonnements et divergence prix/SQL.
 
 ## 10. Décisions nécessaires avant le premier changement
 
@@ -106,4 +106,4 @@ Risques principaux : correspondance Pro/Business/Expert mal choisie, anciennes s
 7. Parcours devis/contrat Enterprise.
 8. Cible de marge et méthode d'allocation des coûts fixes après collecte des données.
 
-Tant que ces points ne sont pas validés, aucune modification de tarification, quota, paiement ou base ne doit être exécutée.
+Aucune modification de tarification, quota, paiement ou base avant validation de ces points.
