@@ -95,7 +95,7 @@ Acceptation : aucun abonné existant ne change de prix, plan, droits ou échéan
 
 Risques : mapping Pro/Business/Expert erroné, anciennes sessions SasPay bloquées, remise appliquée aux anciens contrats, confusion XAF/XOF, revenu estimé confondu avec encaissements, coûts IA sous-estimés, doublons d'abonnements et divergence prix/SQL.
 
-## 10. Décisions nécessaires avant le premier changement
+## 10. Décisions avant le premier changement
 
 1. Mapping exact des offres vers les droits, et sort d'Expert.
 2. Quotas et fonctionnalités de STARTER, PRO, BUSINESS et ENTERPRISE.
