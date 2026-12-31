@@ -4,7 +4,7 @@
 
 ## 1. Sources et limites de l'audit
 
-Lecture seule le 31 décembre 2026 : fichiers de plans, paiements, quotas, routes Accueil/Abonnement/Admin, webhook SasPay et migrations 0006–0011 ; types, policies, fonctions et agrégats anonymisés en base. Les coûts sont des **crédits demandés** du 2 au 31 décembre (jour courant partiel), pas des encaissements ni des factures.
+Lecture seule le 31 décembre 2026 : code des plans/paiements/quotas, routes, webhook SasPay, migrations et agrégats anonymisés en base. Coûts = **crédits demandés** du 2 au 31 décembre, pas des encaissements ou factures.
 
 Non vérifié : frais/couverture SasPay, encaissements, taxes, change, coût réel par action IA ou média, support, commissions, remboursements et marge nette.
 
