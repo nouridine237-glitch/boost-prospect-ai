@@ -1,6 +1,6 @@
 # Audit et plan — nouvelle politique tarifaire MLM Boost AI
 
-**Statut : audit et planification uniquement.** Aucun changement de code, base, paiement, réglage ou publication n'est proposé pour exécution immédiate. La grille ci-dessous est une cible commerciale, pas la tarification active.
+**Statut : audit et planification uniquement.** Aucun changement de code, base, paiement, réglage ou publication. La grille ci-dessous est une cible commerciale, pas la tarification active.
 
 ## 1. Sources et limites de l'audit
 
@@ -53,7 +53,7 @@ Points de migration : `payment_requests.montant/devise` peuvent servir de snapsh
 
 ## 5. Rentabilité : mesures disponibles et données manquantes
 
-Fenêtre enregistrée : 28,196892649 crédits demandés, dont 27,137 de développement. Fonctionnement : 1,059892649 (base 0,432773332 ; fonctions 0,413324 ; IA 0,176360 ; réseau 0,023237060 ; stockage 0,006198257 ; connecteurs 0,008000). Ce ne sont ni des déductions confirmées ni de la trésorerie.
+Crédits demandés sur la fenêtre : 28,196892649 au total, dont 27,137 de développement et 1,059892649 de fonctionnement (base 0,432773332 ; fonctions 0,413324 ; IA 0,176360 ; réseau 0,023237060 ; stockage 0,006198257 ; connecteurs 0,008). Ni déductions confirmées ni trésorerie.
 
 Base : 8 profils, 2 abonnements (Business jusqu'au 17 janvier 2027 ; Pro avec échéance passée mais statut `actif`). Demandes manuelles validées : 10 000 FCFA (2 Pro) ; aucune SasPay validée dans les agrégats. Le « revenu mensuel estimé » Admin additionne les prix des lignes `actif` : ce n'est ni un encaissement ni une marge.
 
