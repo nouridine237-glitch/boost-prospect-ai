@@ -1,0 +1,1 @@
+- Commercial offers and AI-unit quotas live in `src/lib/commercial-offers.ts` and `src/lib/ai-quota.ts`, separate from technical `PlanKey` rights; existing subscriptions and payment conditions stay legacy until an additive snapshot/offer schema is explicitly approved. Why: new commercial prices must never rewrite current contracts or silently change enforcement.

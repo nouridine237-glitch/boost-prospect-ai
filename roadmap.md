@@ -58,3 +58,12 @@
 
 - [ ] P2 vidéo — en attente : choix d’un fournisseur vidéo (aucun à évaluer ni activer pour l’instant), montant et devise du plafond vidéo (aucune valeur par défaut), stockage privé des vidéos (aucun à créer pour l’instant)
 - Règles P2 validées : ZÉRO relance automatique, sans exception (même si le fournisseur affirme l’erreur non facturée) ; toute nouvelle tentative exige une confirmation explicite de l’administrateur ; délai dépassé ou facturation incertaine → statut « inconnu », aucune relance auto ; aucun appel API ni génération réelle ; aucun webhook public, suivi par polling uniquement
+
+
+## Politique tarifaire commerciale
+- [x] Socle code : offres commerciales séparées des plans de droits, prix/quotas cibles et remises proposées testés
+- [x] Règles pures de quota IA : succès seulement, cycle mensuel UTC, idempotence et blocage sans dépassement
+- [x] SasPay : revérification d'une session contre son montant/devise enregistrés, sans utiliser le prix courant
+- [ ] Migration additive et activation : snapshots d'offre/période/prix, quotas persistants et journal complet — attend une autorisation distincte, aucune modification de production
+- [ ] STARTER : mapping des droits techniques et parcours de paiement à valider avant activation ; ENTERPRISE reste sur devis avec quota configurable
+- [ ] Remises trimestrielles/annuelles : propositions calculées, non actives

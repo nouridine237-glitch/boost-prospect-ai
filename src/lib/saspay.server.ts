@@ -2,6 +2,7 @@
 // Doc : https://docs.saspay.me — base https://api.saspay.me/api/v1
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { PLANS } from "@/lib/plans";
+import { matchesSaspaySnapshot } from "@/lib/payment-conditions";
 
 export const SASPAY_BASE = "https://api.saspay.me/api/v1";
 export const SASPAY_PRICES: Record<string, { label: string; amount: string }> = Object.fromEntries(
@@ -42,7 +43,7 @@ async function activatePlan(userId: string, plan: string) {
   await applySubscription(userId, plan, { renewal: "extend" });
 }
 
-type Row = { id: string; user_id: string; plan_demande: string; saspay_session_id: string | null; statut: string };
+type Row = { id: string; user_id: string; plan_demande: string; montant: number | string; devise: string; saspay_session_id: string | null; statut: string };
 
 /**
  * Revérifie une session auprès de SasPay et met à jour la demande.
@@ -58,10 +59,10 @@ export async function syncSaspayRequest(row: Row): Promise<"valide" | "echoue" |
 
   if (s === "PAID" && t === "SUCCESS") {
     const detail = await saspayFetch(`/checkout-sessions/${sid}/`);
-    const expected = SASPAY_PRICES[row.plan_demande];
-    const amountOk = expected && Number(detail?.amount).toFixed(2) === expected.amount;
-    const currencyOk = String(detail?.currency ?? "").toUpperCase() === SASPAY_CURRENCY;
-    if (!amountOk || !currencyOk) {
+    // Le prix courant ne doit jamais invalider une session créée avec un ancien tarif.
+    // montant/devise de payment_requests constituent le snapshot de cette session.
+    const amountOk = matchesSaspaySnapshot({ amount: detail?.amount, currency: detail?.currency }, row);
+    if (!amountOk) {
       console.error("[saspay] montant/devise incohérents pour la demande", row.id);
       return "en_attente";
     }
@@ -85,7 +86,7 @@ export async function syncSaspayRequest(row: Row): Promise<"valide" | "echoue" |
 export async function syncPendingSaspay(filter: { userId?: string }) {
   let q = supabaseAdmin
     .from("payment_requests")
-    .select("id, user_id, plan_demande, saspay_session_id, statut")
+    .select("id, user_id, plan_demande, montant, devise, saspay_session_id, statut")
     .eq("method", "saspay")
     .eq("statut", "en_attente")
     .gte("created_at", new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString())
